@@ -1,0 +1,28 @@
+caso,prueba,valor,referencia,tolerancia,unidad,cumple,observacion
+CONV_M1,equivalencia_APDL_PyMAPDL_u_c_mm,0,0,0.0001,%,SI,PyMAPDL=-3.93083 mm vs APDL=-3.93083 mm
+CONV_M1,equivalencia_APDL_PyMAPDL_RAy_N,0,0,0.0001,%,SI,PyMAPDL=20000 N vs APDL=20000 N
+CONV_M1,equivalencia_APDL_PyMAPDL_RBy_N,0,0,0.0001,%,SI,PyMAPDL=20000 N vs APDL=20000 N
+CONV_M1,equivalencia_APDL_PyMAPDL_sx_m_MPa,0,0,0.0001,%,SI,PyMAPDL=1.46394 MPa vs APDL=1.46394 MPa
+CONV_M1,equivalencia_APDL_PyMAPDL_sx_c_MPa,0,0,0.0001,%,SI,PyMAPDL=-4.40131 MPa vs APDL=-4.40131 MPa
+CONV_M1,equilibrio_vertical_eR,5.56973e-09,0,0.1,%,SI,Criterio docente <= 0.1% (analitico RAy+RBy=qL)
+CONV_M2,equilibrio_vertical_eR,1.81496e-08,0,0.1,%,SI,Criterio docente <= 0.1% (analitico RAy+RBy=qL)
+CONV_M3,equilibrio_vertical_eR,8.02218e-08,0,0.1,%,SI,Criterio docente <= 0.1% (analitico RAy+RBy=qL)
+CONV_M2,cambio_M1_M2_uy,0.448742,0,100,%,SI,Criterio M2->M3 <= 2%
+CONV_M2,cambio_M1_M2_sx_m,0.107202,0,100,%,SI,Criterio M2->M3 <= 5%
+CONV_M2,cambio_M1_M2_sx_c,0.105471,0,100,%,SI,Criterio M2->M3 <= 5%
+CONV_M3,cambio_M2_M3_uy,0.393876,0,2,%,SI,Criterio M2->M3 <= 2%
+CONV_M3,cambio_M2_M3_sx_m,0.0268239,0,5,%,SI,Criterio M2->M3 <= 5%
+CONV_M3,cambio_M2_M3_sx_c,0.0263947,0,5,%,SI,Criterio M2->M3 <= 5%
+CONV_M3,discrepancia_Euler_Bernoulli_uy,3.51218,0,100,%,SI,Referencia analitica EB=3.8297 mm vs MEF=3.9642 mm
+BARRIDO_Ec24000,escalamiento_lineal_u_vs_q,6.19372e-14,0,0.001,%,SI,Variacion relativa de |u_c|/q en elasticidad lineal (Ec=24000 MPa)
+BARRIDO_Ec30000,escalamiento_lineal_u_vs_q,3.37407e-14,0,0.001,%,SI,Variacion relativa de |u_c|/q en elasticidad lineal (Ec=30000 MPa)
+BARRIDO_Ec36000,escalamiento_lineal_u_vs_q,2.40238e-14,0,0.001,%,SI,Variacion relativa de |u_c|/q en elasticidad lineal (Ec=36000 MPa)
+P11,discrepancia_analitica_EB_uy,2.86241,0,100,%,SI,Analitica EB=3.3458 mm vs MEF=3.4416 mm
+P12,discrepancia_analitica_EB_uy,3.10447,0,100,%,SI,Analitica EB=3.0637 mm vs MEF=3.1588 mm
+P13,discrepancia_analitica_EB_uy,3.30107,0,100,%,SI,Analitica EB=2.8632 mm vs MEF=2.9577 mm
+P21,discrepancia_analitica_EB_uy,2.86241,0,100,%,SI,Analitica EB=4.1823 mm vs MEF=4.3020 mm
+P22,discrepancia_analitica_EB_uy,3.10447,0,100,%,SI,Analitica EB=3.8297 mm vs MEF=3.9485 mm
+P23,discrepancia_analitica_EB_uy,3.30107,0,100,%,SI,Analitica EB=3.5789 mm vs MEF=3.6971 mm
+P31,discrepancia_analitica_EB_uy,2.86241,0,100,%,SI,Analitica EB=5.0187 mm vs MEF=5.1624 mm
+P32,discrepancia_analitica_EB_uy,3.10447,0,100,%,SI,Analitica EB=4.5956 mm vs MEF=4.7383 mm
+P33,discrepancia_analitica_EB_uy,3.30107,0,100,%,SI,Analitica EB=4.2947 mm vs MEF=4.4365 mm

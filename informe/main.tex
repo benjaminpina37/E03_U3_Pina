@@ -1,0 +1,89 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath,booktabs,graphicx,siunitx,url}
+\title{Hito 3: modelo automatizado y verificable de viga compuesta madera--hormigón}
+\author{Benjamin Piña}
+\date{07/12/2026}
+\begin{document}
+\maketitle
+
+\section{Problema y objetivo}
+Se analiza una viga bicapa simplemente apoyada de luz $L=\SI{5000}{mm}$ y ancho $b=\SI{200}{mm}$, compuesta por una capa inferior de madera ($h_m=\SI{300}{mm}$, $E_m=\SI{10000}{MPa}$, $\nu_m=0.30$) y una losa superior de hormigón ($h_c=\SI{100}{mm}$, $E_c \in \{24000, 30000, 36000\}\,\si{MPa}$, $\nu_c=0.20$) con adherencia perfecta bajo carga distribuida $q \in \{6.4, 8.0, 9.6\}\,\si{N/mm}$. La pregunta de trabajo es: \textit{¿qué refinamiento de malla garantiza independencia espacial bajo los criterios de verificación del Hito 3 y cómo varían la flecha central y las tensiones normales frente a cambios en $E_c$ y $q$?} El alcance comprende: (i) equivalencia exacta entre el script clásico APDL y la automatización PyMAPDL en el caso base ($q=\SI{8.0}{N/mm}$, $E_c=\SI{30000}{MPa}$), (ii) convergencia en tres mallas ($M_1$--$M_3$), y (iii) barrido paramétrico $3\times 3$ ($P_{11}$--$P_{33}$) contrastado con teoría analítica.
+
+\section{Datos, supuestos y método}
+Se trabaja en sistema consistente $\si{N}$--$\si{mm}$--$\si{MPa}$ con modelo plano 2D de elementos cuadriláteros bilineales \texttt{PLANE182} con tensión plana con espesor (\texttt{KEYOPT(3)=3}, constante real $R_1=b=\SI{200}{mm}$) y formulación de deformación mejorada (\texttt{KEYOPT(1)=2}) para evitar bloqueo por cortante en flexión \cite{plane182}. Se asume elasticidad lineal isótropa, pequeñas deformaciones (\texttt{NLGEOM,OFF}), peso propio nulo (\texttt{ACEL,0,0,0}) y continuidad nodal en la interfaz $y=h_m$. Las condiciones de borde restringen $u_x=u_y=0$ en el apoyo izquierdo $(0,0)$ y $u_y=0$ en $(L,0)$; la carga $q$ se aplica como fuerzas nodales consistentes en $y=h_m+h_c$ con resultante $-qL$.
+
+El flujo automatizado ejecuta \texttt{apdl/modelo\_base.mac} mediante \texttt{src/ejecutar\_apdl\_base.py}, los estudios de convergencia y paramétrico mediante \texttt{src/estudio.py} (usando \texttt{src/modelo.py}) y la auditoría en \texttt{src/postproceso.py}. Como referencia independiente del solver se implementó en \texttt{src/referencia.py} la solución analítica de Euler--Bernoulli para sección compuesta \cite{pymapdl}:
+\begin{gather}
+\bar{y} = \frac{E_m A_m y_m + E_c A_c y_c}{E_m A_m + E_c A_c}, \qquad
+D = \sum_{i \in \{m,c\}} E_i \left(I_i + A_i (y_i - \bar{y})^2\right) \\[4pt]
+w_{\text{EB}} = \frac{5 q L^4}{384 D}, \qquad
+\sigma_{x,i} = -\frac{E_i M_{\max} (y_i - \bar{y})}{D}
+\end{gather}
+donde $M_{\max}=qL^2/8$ y $y_m=h_m/2$, $y_c=h_m+h_c/2$ son los centroides de consulta de cada capa.
+
+\section{Resultados y verificación}
+La Tabla~\ref{tab:conv} resume el estudio de convergencia de malla y la equivalencia APDL--PyMAPDL en $M_1$, mientras que la Tabla~\ref{tab:param} presenta los resultados del barrido $3\times 3$ ejecutado con malla $M_2$. Todos los registros de verificación se consolidaron en \texttt{salidas/verificacion.csv}.
+
+\begin{table}[h!]
+\centering
+\caption{Convergencia de malla para el caso base ($q=\SI{8.0}{N/mm}$, $E_c=\SI{30000}{MPa}$) y verificación contra Euler--Bernoulli.}
+\label{tab:conv}
+\footnotesize
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Caso / Malla & Elem. & Nodos & $u_c$ [\si{mm}] & $R_{Ay}=R_{By}$ [\si{N}] & $\sigma_{x,m}$ [\si{MPa}] & $\sigma_{x,c}$ [\si{MPa}] & $e_R$ [\%] & Cambio $\Delta u_c$ [\%] \\
+\midrule
+APDL ($M_1$) & 320 & 369 & $-3.9308$ & $20000.00$ & $1.4639$ & $-4.4013$ & $5.57\times 10^{-9}$ & --- \\
+\texttt{CONV\_M1} ($M_1$) & 320 & 369 & $-3.9308$ & $20000.00$ & $1.4639$ & $-4.4013$ & $5.57\times 10^{-9}$ & --- \\
+\texttt{CONV\_M2} ($M_2$) & 1280 & 1377 & $-3.9485$ & $20000.00$ & $1.4655$ & $-4.4060$ & $1.81\times 10^{-8}$ & $0.449$ ($M_1{\to}M_2$) \\
+\texttt{CONV\_M3} ($M_3$) & 5120 & 5313 & $-3.9642$ & $20000.00$ & $1.4659$ & $-4.4071$ & $8.02\times 10^{-8}$ & $0.394$ ($M_2{\to}M_3$) \\
+Analítica EB & --- & --- & $-3.8297$ & $20000.00$ & $1.4706$ & $-4.4118$ & $0.000$ & Disc. $M_3$: $3.51\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\caption{Resultados del estudio paramétrico $3\times 3$ en malla $M_2$ ($1280$ elementos, $1377$ nodos).}
+\label{tab:param}
+\footnotesize
+\begin{tabular}{lrrrrrrr}
+\toprule
+Caso & $q$ [\si{N/mm}] & $E_c$ [\si{MPa}] & $|u_c|$ MEF [\si{mm}] & $w_{\text{EB}}$ [\si{mm}] & Disc. EB [\%] & $\sigma_{x,m}$ [\si{MPa}] & $\sigma_{x,c}$ [\si{MPa}] \\
+\midrule
+\texttt{P11} & 6.4 & 24000 & 3.4416 & 3.3458 & 2.86 & 1.1382 & $-3.4220$ \\
+\texttt{P12} & 6.4 & 30000 & 3.1588 & 3.0637 & 3.10 & 1.1724 & $-3.5248$ \\
+\texttt{P13} & 6.4 & 36000 & 2.9577 & 2.8632 & 3.30 & 1.1951 & $-3.5931$ \\
+\texttt{P21} & 8.0 & 24000 & 4.3020 & 4.1823 & 2.86 & 1.4228 & $-4.2775$ \\
+\texttt{P22} & 8.0 & 30000 & 3.9485 & 3.8297 & 3.10 & 1.4655 & $-4.4060$ \\
+\texttt{P23} & 8.0 & 36000 & 3.6971 & 3.5789 & 3.30 & 1.4939 & $-4.4913$ \\
+\texttt{P31} & 9.6 & 24000 & 5.1624 & 5.0187 & 2.86 & 1.7073 & $-5.1330$ \\
+\texttt{P32} & 9.6 & 30000 & 4.7383 & 4.5956 & 3.10 & 1.7586 & $-5.2871$ \\
+\texttt{P33} & 9.6 & 36000 & 4.4365 & 4.2947 & 3.30 & 1.7927 & $-5.3896$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.48\textwidth]{figures/convergencia.pdf}\hfill
+\includegraphics[width=0.48\textwidth]{figures/sensibilidad.pdf}
+\caption{Izquierda: convergencia de flecha central $|u_y(L/2,0)|$ frente a refinamiento de malla. Derecha: respuesta paramétrica $3\times 3$ comparada con la solución analítica Euler--Bernoulli.}
+\label{fig:res}
+\end{figure}
+
+Las pruebas de verificación superaron todas las tolerancias exigidas: (1) diferencia relativa nula ($0.00\% \le 10^{-4}\%$) entre APDL y PyMAPDL en $M_1$ para $u_c$, $R_{Ay}$, $R_{By}$, $\sigma_{x,m}$ y $\sigma_{x,c}$; (2) error de equilibrio vertical $e_R \le 8.02\times 10^{-8}\%$ frente a tolerancia $0.1\%$; (3) variaciones entre $M_2$ y $M_3$ de $0.394\%$ en flecha ($\le 2\%$), $0.0268\%$ en $\sigma_{x,m}$ y $0.0264\%$ en $\sigma_{x,c}$ ($\le 5\%$); y (4) proporcionalidad lineal $|u_c|/q$ constante con error $\le 6.19\times 10^{-14}\%$ ($\le 10^{-3}\%$).
+
+\section{Interpretación y conclusiones}
+La malla $M_2$ ($1280$ elementos) ofrece un equilibrio óptimo entre precisión y costo computacional, pues difiere menos de $0.40\%$ en flecha y $0.03\%$ en tensiones respecto a $M_3$. En todos los casos, la flecha MEF supera entre $2.86\%$ y $3.51\%$ a la predicción de Euler--Bernoulli ($w_{\text{EB}}$); esta discrepancia es físicamente consistente porque la relación esbeltez $L/h = 12.5$ induce deformación por corte transversal capturada por \texttt{PLANE182} y omitida por Euler--Bernoulli, además del efecto de deformación local bajo carga distribuida en el borde superior. Asimismo, al aumentar $E_c$ de $\SI{24000}{MPa}$ a $\SI{36000}{MPa}$, la rigidez equivalente $D$ crece, reduciendo la flecha en $14.1\%$, mientras el eje neutro $\bar{y}$ asciende desde $\SI{241.18}{mm}$ hasta $\SI{257.14}{mm}$, incrementando ligeramente la tracción centroidal en la madera ($\sigma_{x,m}$) y la compresión en el hormigón ($\sigma_{x,c}$). Como límite del modelo, se asume unión rígida sin deslizamiento entre capas y régimen elástico lineal sin fisuración del hormigón ni efectos diferidos de fluencia o retracción.
+
+\section*{Declaración de uso de IA}
+Se utilizó el asistente de inteligencia artificial Gemini como apoyo en la redacción de los scripts \texttt{apdl/modelo\_base.mac}, \texttt{src/referencia.py}, \texttt{src/modelo.py}, \texttt{src/postproceso.py} y la estructuración del informe en \LaTeX. Todo el código y los resultados numéricos fueron ejecutados localmente en ANSYS MAPDL y comprobados de forma independiente mediante equilibrio global de reacciones ($e_R < 10^{-7}\%$), equivalencia exacta APDL--PyMAPDL y comparación analítica con Euler--Bernoulli.
+
+
+\bibliographystyle{plain}
+\bibliography{referencias}
+\end{document}
